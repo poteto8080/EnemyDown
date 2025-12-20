@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.SplittableRandom;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -18,14 +19,39 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.jetbrains.annotations.NotNull;
+import plugin_enemydown.Main;
 import plugin_enemydown.data.PlayerScore;
 
 public class EnemyDownCommand implements CommandExecutor, Listener {
 
+  private Main main;
   private List<PlayerScore> playerScoreList = new ArrayList<>();
+  private  int gameTime = 20;
+
+  public EnemyDownCommand(Main main) {
+    this.main = main;
+  }
 
   @Override
   public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+    boolean flag = false;
+    if(sender instanceof Player player){
+      if(playerScoreList.isEmpty()) {
+        addNewPlayer(player);
+      }
+      else{
+        for(PlayerScore playerScore:playerScoreList){
+          if(playerScore.getPlayerName().equals(player.getName())){
+            flag = true;
+            break;
+          }
+        }
+        if(!flag){
+          addNewPlayer(player);
+        }
+
+      }
+    /*
     if(sender instanceof Player player){    //Aが実行
       if(playerScoreList.isEmpty()){        //初めてコマンドを実行した時
         addNewPlayer(player);               //PlayerScoreにリストで追加する
@@ -37,12 +63,23 @@ public class EnemyDownCommand implements CommandExecutor, Listener {
         }
       }
 
+     */
 
+      gameTime = 20;
       World world = player.getWorld();
 
       initPlayerStatus(player);
 
-      world.spawnEntity(getEnemySpawnLocation(player, world), getEnemy());
+      Bukkit.getScheduler().runTaskTimer(main,Runnable -> {
+        if(gameTime <= 0){
+          player.sendMessage("ゲームが終了しました。");
+          Runnable.cancel();
+          return;
+        }
+        world.spawnEntity(getEnemySpawnLocation(player, world), getEnemy());
+        gameTime -= 5;
+      },0,5*20);
+
     }
     return false;
   }
